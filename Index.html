@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f4f5f7; --card:#fff; --ink:#1c2331; --muted:#687083; --line:#e3e6ec;
+      --accent:#2f6fed; --accent-soft:#e9effd; --danger:#c83a3a; --warn:#a66300; --ok:#1f8a4c;
+      --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+    .hidden{display:none!important}
+    .visually-hidden{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+    button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;line-height:1.3}
+    button:hover,.btn:hover{border-color:#c5cbd6}
+    .primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+    .danger{color:var(--danger)}
+    .link{border:none!important;background:none!important;color:var(--accent);padding:4px 6px}
+    .block{width:100%;justify-content:center}
+    button:disabled{opacity:.5;cursor:default}
+    input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+    input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+    label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+    .spacer{flex:1}
+
+    /* ---------- Auth ---------- */
+    .center{min-height:100vh;display:grid;place-items:center;padding:20px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;width:100%;max-width:400px}
+    .card h1{margin:0 0 4px;font:600 24px var(--serif)}
+    .card p{margin:0 0 12px;color:var(--muted)}
+    .tabs{display:flex;gap:4px;margin:16px 0 4px;background:var(--bg);padding:4px;border-radius:8px}
+    .tabs button{flex:1;border:none;background:none;justify-content:center}
+    .tabs button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+    .err{color:var(--danger);font-size:14px;min-height:20px;margin-top:10px}
+
+    /* ---------- Shell ---------- */
+    header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+    header h1{font:600 19px var(--serif);margin:0;flex:1;min-width:160px}
+    .who{font-size:14px;color:var(--muted)}
+    .pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+    .pill.warn{background:#fff3df;color:var(--warn)}
+    .pill.ok{background:#e4f5ea;color:var(--ok)}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+
+    /* ---------- Page shell ---------- */
+    .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+    section.panel{padding:28px 32px}
+    @media(max-width:600px){section.panel{padding:20px 16px}}
+    .header-title{cursor:pointer}
+    .pill.bad{background:#fde8e8;color:var(--danger)}
+
+    /* ---------- Home (timeline) ---------- */
+    .home-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+    .home-title{font:600 30px/1.2 var(--serif);margin:2px 0 6px}
+    .home-stats{color:var(--muted);font-size:14px}
+    .controls-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+    .controls-row .grow{flex:1;min-width:200px}
+    .controls-row select{width:auto}
+    .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+    .seg button{border:none;border-radius:0;padding:8px 12px;background:none}
+    .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+    .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px}
+    .chip .n{color:var(--muted);margin-left:2px;font-size:12px}
+    .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .chip.on .n{color:#c9cdd6}
+    .chip.star{color:#8a6100}
+    .chip.star.on{background:#f5b301;border-color:#f5b301;color:#3a2a00}
+    .chip.star.on .n{color:#6b4e00}
+
+    .month{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px}
+    .month h3{font:600 18px var(--serif);margin:0}
+    .month .cnt{color:var(--muted);font-size:13px}
+    .tl{position:relative;padding-left:30px}
+    .tl::before{content:'';position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+    .tl-item{position:relative;margin-bottom:12px}
+    .tl-item::before{content:'';position:absolute;left:-27px;top:22px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+    .tl-item.starred::before{border-color:#f5b301;background:#f5b301}
+
+    .ecard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;gap:16px;transition:box-shadow .15s,border-color .15s}
+    .ecard:hover,.gcard:hover{border-color:#c9d3e6;box-shadow:0 4px 14px rgba(28,35,49,.08)}
+    .c-main{flex:1;min-width:0}
+    .c-top{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+    .ecard h4{font:600 19px/1.3 var(--serif);margin:4px 0 6px}
+    .tag{display:inline-block;font-size:11px;background:#eef0f4;color:#4a5263;border-radius:4px;padding:1px 7px;margin:2px 4px 0 0}
+    .empty{color:var(--muted);font-size:14px;padding:16px 4px;text-align:center}
+    .c-ex{color:#4a5263;font-size:14px;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .c-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+    .growth{color:var(--ok);font-weight:600}
+    .growth.first{color:var(--muted);font-weight:400}
+    .c-thumb{width:128px;height:96px;object-fit:cover;border-radius:8px;flex:none}
+    @media(max-width:600px){.c-thumb{width:84px;height:68px}}
+    .star-btn{margin-left:auto;border:none!important;background:none!important;font-size:21px;line-height:1;padding:0 4px;color:#c3c8d2}
+    .star-btn.on,.star-btn:hover{color:#f5b301}
+    .star-static{margin-left:auto;color:#f5b301;font-size:18px}
+
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+    .gcard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:box-shadow .15s}
+    .g-img{aspect-ratio:4/3;width:100%;object-fit:cover;display:block}
+    .g-noimg{aspect-ratio:4/3;padding:18px;background:linear-gradient(135deg,#e9effd,#f4eefc);font:15px/1.55 var(--serif);color:#4a5263;overflow:hidden}
+    .g-body{padding:12px 14px}
+    .g-body h4{font:600 16px/1.3 var(--serif);margin:0 0 4px}
+    .g-meta{display:flex;align-items:center;font-size:12px;color:var(--muted)}
+
+    .c-thumb:not(.loaded),.g-img:not(.loaded){background:#f1f3f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%232f6fed' stroke-width='5' stroke-linecap='round' stroke-dasharray='90 150'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/28px no-repeat}
+    .c-thumb.broken,.g-img.broken{background:#f3f4f6}
+
+    .big-empty{text-align:center;padding:50px 20px;color:var(--muted)}
+    .big-empty h3{font:600 22px var(--serif);color:var(--ink);margin:0 0 6px}
+
+    /* ---------- Teacher class overview ---------- */
+    .table-wrap{padding:0!important;overflow:auto}
+    .class-table{width:100%;border-collapse:collapse;font-size:14px}
+    .class-table th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line);background:#fafbfc;font-weight:600}
+    .class-table td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+    .class-table tbody tr{cursor:pointer}
+    .class-table tbody tr:hover{background:#f7f9fd}
+    .class-table tbody tr:last-child td{border-bottom:none}
+    .class-table .sid{font-size:12px;color:var(--muted)}
+    .class-table .num{font-variant-numeric:tabular-nums}
+
+    /* ---------- Accounts ---------- */
+    .pill.role-teacher{background:#efe7fd;color:#6b3fc4}
+    .pill.role-student{background:#eef0f4;color:#4a5263}
+    .pill.off{background:#eef0f4;color:var(--muted)}
+    .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+    .row-btn{padding:5px 12px;font-size:13px}
+    .auth-note{background:#f5f8ff;border:1px solid #d9e4fb;border-radius:8px;padding:10px 12px;font-size:13px;color:#3b4a6b;margin:12px 0 0}
+    .modal textarea{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+    .modal .class-table td,.modal .class-table th{padding:8px 10px}
+    .modal .scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+    tr.is-off td{color:var(--muted)}
+
+    /* ---------- Portfolio sections ---------- */
+    .p-section{max-width:740px;margin:44px auto 0;font:600 13px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:6px}
+    .p-section.star{color:#a87400;border-color:#f5b301}
+    .p-section + .p-entry{border-top:none;margin-top:0}
+    .a-star{color:#a87400;font-weight:600}
+    /* ---------- Toolbar row above content ---------- */
+    .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+    .mode-label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+    .mode-label.editing{color:var(--accent)}
+    .status{font-size:13px;color:var(--muted)}
+
+    /* ---------- Polished article ---------- */
+    .article{max-width:740px;margin:0 auto}
+    .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+    .a-title{font:600 34px/1.2 var(--serif);margin:0 0 10px;letter-spacing:-.01em}
+    .a-meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 10px}
+    .a-tags{margin-top:10px}
+    .a-note{margin-top:14px;font-size:14px;background:#f7f8fa;border-left:3px solid var(--line);padding:8px 12px;border-radius:4px;color:#4a5263}
+    .a-rule{border:none;border-top:1px solid var(--line);margin:22px 0 26px}
+    .ql-snow .ql-editor.a-body{padding:0;height:auto;overflow:visible;font:17px/1.75 var(--serif);color:#222a38;cursor:auto}
+    .a-body h1,.a-body h2,.a-body h3{font-family:var(--serif);line-height:1.3;margin:1.2em 0 .4em}
+    .a-body p{margin:0 0 .9em}
+    .a-body img{max-width:100%;height:auto;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+    /* Spinner placeholder until each saved image has loaded */
+    .a-body img:not(.loaded){min-width:220px;min-height:150px;box-shadow:none;
+      background:#f1f3f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%232f6fed' stroke-width='5' stroke-linecap='round' stroke-dasharray='90 150'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/38px no-repeat}
+    .a-body img.broken{min-width:220px;min-height:60px;background:#f7f1f1}
+    .a-body blockquote{border-left:4px solid var(--accent)!important;background:#f7f9fe;padding:8px 16px!important;border-radius:0 6px 6px 0;font-style:italic}
+    .a-body a{color:var(--accent)}
+    .a-empty{color:var(--muted);font-style:italic}
+
+    /* ---------- Editor ---------- */
+    .edit-wrap{max-width:860px;margin:0 auto}
+    .title-input{font:600 26px var(--serif);border:none;padding:6px 0;border-bottom:1px solid var(--line);border-radius:0}
+    .title-input:focus{outline:none;border-bottom-color:var(--accent)}
+    #editor{background:#fff}
+    .ql-toolbar.ql-snow{border-radius:8px 8px 0 0;border-color:var(--line);position:sticky;top:62px;background:#fff;z-index:4}
+    .ql-container.ql-snow{border-radius:0 0 8px 8px;border-color:var(--line);font:16px/1.7 var(--serif)}
+    .ql-editor{min-height:360px}
+    .ql-editor img{max-width:100%;height:auto;border-radius:6px}
+    .ql-editor img[src^="data:"]{opacity:.55}            /* still uploading */
+    .up-overlay{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+      background:rgba(255,255,255,.45);border-radius:6px;font:600 13px system-ui,sans-serif;color:var(--accent);pointer-events:none;z-index:3}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid #c9d8fb;border-top-color:var(--accent);
+      border-radius:50%;animation:lp-spin .8s linear infinite;vertical-align:-2px}
+    .spinner.big{width:34px;height:34px;border-width:4px}
+    @keyframes lp-spin{to{transform:rotate(360deg)}}
+    .edit-actions{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+    /* ---------- History ---------- */
+    .hist-grid{display:grid;grid-template-columns:260px 1fr;gap:24px}
+    @media(max-width:900px){.hist-grid{grid-template-columns:1fr}}
+    .hist-list{display:grid;gap:6px;align-content:start;max-height:70vh;overflow:auto}
+    .hv{padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+    .hv:hover{background:#f7f8fb}
+    .hv.active{border-color:var(--accent);background:var(--accent-soft)}
+    .hv .v{font-weight:600}
+    .hv .d{font-size:12px;color:var(--muted)}
+    .hv .n{font-size:13px;color:#4a5263;margin-top:2px}
+    .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:#e4f5ea;color:var(--ok);margin-left:6px;font-weight:500}
+    .badge.gray{background:#eef0f4;color:var(--muted)}
+
+    /* ---------- Portfolio (all entries) ---------- */
+    .cover{text-align:center;padding:30px 0 10px;max-width:740px;margin:0 auto}
+    .cover h1{font:600 40px/1.15 var(--serif);margin:0 0 8px}
+    .cover .sub{color:var(--muted)}
+    .toc{max-width:740px;margin:26px auto 10px;padding:16px 20px;background:#f7f8fa;border-radius:10px}
+    .toc h3{margin:0 0 8px;font:600 15px var(--serif)}
+    .toc ol{margin:0;padding-left:20px}
+    .toc a{color:var(--ink);text-decoration:none}
+    .toc a:hover{color:var(--accent)}
+    .toc .d{color:var(--muted);font-size:13px}
+    .p-entry{padding-top:36px;margin-top:36px;border-top:1px solid var(--line)}
+    .p-student{max-width:740px;margin:44px auto 0;font:600 24px var(--serif);color:var(--accent)}
+
+    /* ---------- Modal + toast ---------- */
+    .modal{position:fixed;inset:0;background:rgba(20,25,35,.45);display:grid;place-items:center;padding:20px;z-index:50}
+    .modal .card{max-width:520px}
+    .modal .card.wide{max-width:680px}
+    .modal h2{margin:0 0 6px;font:600 20px var(--serif)}
+    .modal-msg{color:#4a5263;margin:0 0 4px}
+    .modal-buttons{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+    .or{text-align:center;color:var(--muted);font-size:13px;margin:12px 0 0}
+    textarea.json{height:280px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+    .check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:12px 0 0}
+    .check input{width:auto}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1c2331;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:60;max-width:90vw}
+    .toast.bad{background:var(--danger)}
+
+    /* ---------- Print (Portfolio → Print / PDF) ---------- */
+    @media print{
+      header,.bar,.no-print,.toast,.modal{display:none!important}
+      body{background:#fff}
+      .wrap{padding:0;max-width:none}
+      section.panel{border:none;padding:0}
+      .p-section{page-break-after:avoid}
+      .p-entry{page-break-before:always;border-top:none;margin-top:0}
+      .a-body img{box-shadow:none}
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loadingView" class="center"><div class="status">Loading your portfolio…</div></div>
+
+  <div id="errorView" class="center hidden">
+    <div class="card">
+      <h1 class="appTitle">Learning Portfolio</h1>
+      <p>Something went wrong while loading.</p>
+      <div class="err" id="errorMsg"></div>
+    </div>
+  </div>
+
+  <div id="authView" class="center hidden">
+    <div class="card">
+      <h1 class="appTitle">Learning Portfolio</h1>
+      <p id="authSub">Sign in with the username and passcode from your teacher.</p>
+      <div class="tabs hidden" id="authTabs">
+        <button id="tabLogin" class="on" type="button">Sign in</button>
+        <button id="tabRegister" type="button">New student</button>
+      </div>
+      <div class="auth-note hidden" id="setupNote"></div>
+      <form id="authForm" autocomplete="on">
+        <div id="setupRow" class="hidden">
+          <label for="setupCode">Setup code <span style="font-weight:normal">(SETUP_CODE in Code.gs)</span></label>
+          <input id="setupCode" autocomplete="off">
+        </div>
+        <div id="nameRow" class="hidden">
+          <label for="regName">Full name</label>
+          <input id="regName" autocomplete="name">
+        </div>
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="pin">Passcode</label>
+        <input id="pin" type="password" autocomplete="current-password" required>
+        <div id="confirmRow" class="hidden">
+          <label for="pin2">Confirm passcode</label>
+          <input id="pin2" type="password" autocomplete="new-password">
+        </div>
+        <div id="codeRow" class="hidden">
+          <label for="classCode">Class code</label>
+          <input id="classCode" autocomplete="off">
+        </div>
+        <div class="edit-actions"><button class="primary block" id="authBtn" type="submit">Sign in</button></div>
+        <div class="err" id="authError"></div>
+        <p class="hint" id="forgotHint" style="text-align:center">Forgot your passcode? Ask your teacher to reset it.</p>
+      </form>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header>
+      <h1 class="appTitle header-title" id="headerTitle" title="Home">Learning Portfolio</h1>
+      <span id="lastUpdatePill" class="pill hidden"></span>
+      <span class="who"><strong id="whoName"></strong> <span class="pill" id="roleBadge"></span></span>
+      <button id="usersBtn" type="button" class="hidden">👥 Users</button>
+      <button id="accountBtn" type="button" title="Your name and passcode">⚙ Account</button>
+      <button class="primary" id="newBtn" type="button">+ New entry</button>
+      <button id="logoutBtn" type="button">Sign out</button>
+    </header>
+
+    <div class="wrap">
+      <!-- Teacher: class overview -->
+      <section id="classMode" class="hidden">
+        <div class="home-head">
+          <div>
+            <div class="kicker">Class overview</div>
+            <h2 class="home-title">Who is keeping their portfolio up to date?</h2>
+            <div class="home-stats" id="classStats"></div>
+          </div>
+        </div>
+        <div class="controls-row">
+          <input id="classSearch" class="grow" placeholder="Search students…">
+          <select id="classSort">
+            <option value="attention">Needs attention first</option>
+            <option value="name">Name A–Z</option>
+            <option value="entries">Most entries</option>
+            <option value="recent">Recently updated</option>
+          </select>
+        </div>
+        <div class="panel table-wrap">
+          <table class="class-table">
+            <thead><tr><th>Student</th><th>Entries</th><th>★ Best work</th><th>Last update</th><th>Status</th></tr></thead>
+            <tbody id="classBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Teacher: user accounts -->
+      <section id="usersMode" class="hidden">
+        <div class="home-head">
+          <div>
+            <button class="link" id="usersBackBtn" type="button" style="padding-left:0">← Class overview</button>
+            <div class="kicker">Accounts</div>
+            <h2 class="home-title">Users</h2>
+            <div class="home-stats" id="usersStats"></div>
+          </div>
+          <div class="head-actions">
+            <button id="bulkAddBtn" type="button">📋 Add a class list</button>
+            <button class="primary" id="addUserBtn" type="button">+ Add user</button>
+          </div>
+        </div>
+        <div class="controls-row">
+          <input id="userSearch" class="grow" placeholder="Search by name or username…">
+          <select id="userRoleFilter">
+            <option value="">All roles</option>
+            <option value="student">Students</option>
+            <option value="teacher">Teachers</option>
+          </select>
+        </div>
+        <div class="panel table-wrap">
+          <table class="class-table">
+            <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Timeline home -->
+      <section id="homeMode" class="hidden">
+        <div class="home-head">
+          <div>
+            <button class="link" id="toClassBtn" type="button" style="padding-left:0">← Class overview</button>
+            <div class="kicker" id="homeKicker">My portfolio</div>
+            <h2 class="home-title" id="homeTitle">My learning journey</h2>
+            <div class="home-stats" id="homeStats"></div>
+          </div>
+          <button id="portfolioBtn" type="button">📖 Portfolio view</button>
+        </div>
+        <div class="controls-row">
+          <input id="search" class="grow" placeholder="Search my entries…">
+          <select id="sortSel" title="Sort">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="updated">Recently updated</option>
+          </select>
+          <div class="seg" id="layoutSeg">
+            <button type="button" data-layout="list">☰ List</button>
+            <button type="button" data-layout="gallery">▦ Gallery</button>
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div id="timeline"></div>
+      </section>
+
+      <!-- Polished entry view -->
+      <section id="viewMode" class="panel hidden">
+        <div class="bar">
+          <button id="viewBackBtn" type="button">← Back</button>
+          <span class="spacer"></span>
+          <button id="starBtn" type="button"></button>
+          <button id="historyBtn" type="button">🕘 Version history</button>
+          <button class="primary" id="editBtn" type="button">✏️ Edit</button>
+        </div>
+        <div id="viewBody"></div>
+      </section>
+
+      <!-- Edit -->
+      <section id="editMode" class="panel hidden">
+        <div class="bar">
+          <span class="mode-label editing" id="editLabel">Editing</span>
+          <span class="status" id="status"></span>
+          <span class="spacer"></span>
+          <label for="imageInput" class="btn" title="Upload an image from this device">🖼 Add image</label>
+          <button id="cancelBtn" type="button">Cancel</button>
+          <button class="primary" id="saveBtn" type="button">Save</button>
+        </div>
+        <div class="edit-wrap">
+          <input id="title" class="title-input" placeholder="Entry title (e.g. Week 3 – Fractions reflection)" maxlength="200">
+          <input id="tags" placeholder="Tags, separated by commas (e.g. maths, project, goal)" style="margin:12px 0 14px">
+          <div id="editor"></div>
+          <label for="note">What did you change or add? <span style="font-weight:normal">(optional, shown in version history)</span></label>
+          <input id="note" maxlength="300" placeholder="e.g. Added my test results and a photo of the model">
+          <div class="edit-actions">
+            <button class="danger" id="deleteBtn" type="button">Delete entry</button>
+            <span class="spacer"></span>
+            <span class="hint">Ctrl/⌘ + S to save · every save is kept as a version</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section id="historyMode" class="panel hidden">
+        <div class="bar">
+          <button id="histBackBtn" type="button">← Back to entry</button>
+          <span class="mode-label">Version history</span>
+          <span class="spacer"></span>
+          <button class="primary hidden" id="restoreBtn" type="button">↺ Restore this version</button>
+        </div>
+        <div class="hist-grid">
+          <div class="hist-list" id="histList"></div>
+          <div id="histPreview"></div>
+        </div>
+      </section>
+
+      <!-- Portfolio (whole document) -->
+      <section id="portfolioMode" class="panel hidden">
+        <div class="bar">
+          <button id="portBackBtn" type="button">← Back</button>
+          <span class="mode-label">Portfolio view</span>
+          <span class="spacer"></span>
+          <button id="printBtn" type="button">🖨 Print / Save as PDF</button>
+        </div>
+        <div id="portfolioBody"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Reusable dialog (replaces browser prompt/confirm, which Apps Script can block) -->
+  <div id="modal" class="modal hidden">
+    <div class="card" id="modalCard">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-buttons" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="visually-hidden">
+
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+  <script>
+    /* =================== State =================== */
+    const state = {
+      boot: {}, token: null, user: null, authTab: 'login', users: [],
+      entries: [], roster: [], current: null, view: 'home',
+      homeStudent: null, tag: '', q: '', sort: 'newest', layout: 'list',
+      dirty: false, uploading: 0, imageIndex: null,
+      history: [], historySel: null
+    };
+    let quill;
+    const $ = (id) => document.getElementById(id);
+
+    /* =================== Server calls =================== */
+    function run(fn, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => {
+            const msg = (err && err.message) || String(err);
+            if (msg.indexOf('SESSION_EXPIRED') !== -1) sessionExpired();
+            reject(new Error(msg.replace(/^Exception:\s*/, '')));
+          })[fn](...args);
+      });
+    }
+    function storeToken(t) {
+      state.token = t;
+      try { t ? sessionStorage.setItem('lp_token', t) : sessionStorage.removeItem('lp_token'); } catch (e) {}
+    }
+
+    /* =================== Small helpers =================== */
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function fmt(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    }
+    function fmtDate(iso) {
+      const d = new Date(iso);
+      return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function ago(iso) {
+      const ms = Date.now() - new Date(iso).getTime();
+      const m = Math.round(ms / 60000), h = Math.round(ms / 3600000), d = Math.round(ms / 86400000);
+      if (m < 1) return 'just now';
+      if (m < 60) return m + ' min ago';
+      if (h < 24) return h + ' h ago';
+      return d === 1 ? 'yesterday' : d + ' days ago';
+    }
+    function toast(msg, bad) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast' + (bad ? ' bad' : '');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => t.classList.add('hidden'), bad ? 6000 : 3000);
+    }
+    function showScreen(id) {
+      ['loadingView', 'errorView', 'authView', 'appView'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+    }
+    function isOwner(e) { return e && state.user && e.student === state.user.id; }
+
+    /* =================== Dialogs =================== */
+    let modalResolve = null;
+    function openModal(opts) {
+      if (modalResolve) closeModal(null);
+      const fields = opts.fields || [];
+      const buttons = opts.buttons || [{ label: 'Cancel', value: '' }, { label: 'OK', value: 'ok', kind: 'primary' }];
+      return new Promise(resolve => {
+        modalResolve = resolve;
+        $('modalCard').className = 'card' + (opts.wide ? ' wide' : '');
+        $('modalTitle').textContent = opts.title || '';
+        $('modalBody').innerHTML = (opts.message ? '<p class="modal-msg">' + esc(opts.message) + '</p>' : '') + (opts.html || '') +
+          fields.map(fieldHtml).join('');
+        $('modalButtons').innerHTML = '<span class="spacer"></span>' + buttons.map(b =>
+          '<button type="button" data-v="' + esc(b.value) + '" class="' + (b.kind || '') + '">' + esc(b.label) + '</button>').join('');
+        $('modal').classList.remove('hidden');
+        const first = $('modalBody').querySelector('input:not([type=checkbox]):not([disabled]), textarea') || $('modalButtons').querySelector('.primary');
+        if (first) setTimeout(() => first.focus(), 30);
+        if (opts.onOpen) opts.onOpen();
+      });
+    }
+    /* Field types: text (default), password, select {options}, checkbox, textarea. */
+    function fieldHtml(f) {
+      const id = 'mf_' + f.id;
+      const dis = f.disabled ? ' disabled' : '';
+      const hint = f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '';
+      if (f.type === 'checkbox') {
+        return '<label class="check"><input type="checkbox" id="' + id + '"' + (f.value ? ' checked' : '') + dis + '> ' + esc(f.label) + '</label>' + hint;
+      }
+      const label = '<label for="' + id + '">' + esc(f.label) + '</label>';
+      if (f.type === 'select') {
+        return label + '<select id="' + id + '"' + dis + '>' + f.options.map(o =>
+          '<option value="' + esc(o.value) + '"' + (o.value === f.value ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' + hint;
+      }
+      if (f.type === 'textarea') {
+        return label + '<textarea id="' + id + '" rows="' + (f.rows || 8) + '" placeholder="' + esc(f.placeholder || '') + '"' + dis + '>' + esc(f.value || '') + '</textarea>' + hint;
+      }
+      return label + '<input id="' + id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '"' +
+        (f.autocomplete ? ' autocomplete="' + f.autocomplete + '"' : '') + (f.mono ? ' class="mono"' : '') + dis + '>' + hint;
+    }
+
+    function closeModal(value) {
+      if (!modalResolve) { $('modal').classList.add('hidden'); return; }
+      const values = {};
+      $('modalBody').querySelectorAll('[id^="mf_"]').forEach(i => { values[i.id.slice(3)] = i.type === 'checkbox' ? i.checked : i.value; });
+      const r = modalResolve;
+      modalResolve = null;
+      $('modal').classList.add('hidden');
+      r(value ? { button: value, values: values } : null);
+    }
+    async function confirmBox(title, message, okLabel, danger) {
+      const r = await openModal({ title, message, buttons: [{ label: 'Cancel', value: '' }, { label: okLabel || 'OK', value: 'ok', kind: danger ? 'primary danger' : 'primary' }] });
+      return !!r;
+    }
+    async function confirmDiscard() {
+      if (state.view !== 'edit' || !state.dirty) return true;
+      return confirmBox('Discard changes?', 'You have unsaved changes in this entry.', 'Discard changes', true);
+    }
+
+    /* =================== Editor =================== */
+    function initEditor() {
+      quill = new Quill('#editor', {
+        theme: 'snow',
+        placeholder: 'What did you learn? What was challenging? What evidence shows your progress? What will you try next?',
+        modules: {
+          toolbar: {
+            container: [
+              [{ header: [1, 2, 3, false] }],
+              ['bold', 'italic', 'underline', 'strike'],
+              [{ color: [] }, { background: [] }],
+              [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }],
+              [{ indent: '-1' }, { indent: '+1' }, { align: [] }],
+              ['blockquote', 'code-block'],
+              ['link', 'image'],
+              ['clean']
+            ],
+            handlers: { link: linkHandler, image: imageHandler }
+          },
+          uploader: {
+            mimetypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+            handler: (range, files) => uploadImages(files, range ? range.index : null)
+          }
+        }
+      });
+      quill.on('text-change', (_d, _o, source) => { if (source === 'user') setDirty(true); });
+    }
+
+    function setEditorHtml(html) {
+      quill.setContents([], 'silent');
+      if (html) quill.clipboard.dangerouslyPasteHTML(0, html, 'silent');
+      quill.history.clear();
+    }
+
+    function setDirty(v) {
+      state.dirty = v;
+      if (state.uploading) return;
+      $('status').textContent = v ? '● Unsaved changes' : '';
+    }
+
+    function normaliseUrl(u) {
+      u = String(u || '').trim();
+      if (!u) return '';
+      if (/^(https?:|mailto:|tel:)/i.test(u)) return u;
+      if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(u)) return 'mailto:' + u;
+      return 'https://' + u.replace(/^\/+/, '');
+    }
+
+    /* Finds the whole link around the cursor so it can be edited or removed. */
+    function linkExtent(index) {
+      const [leaf] = quill.getLeaf(index > 0 ? index : 0);
+      let blot = leaf;
+      while (blot && blot.statics && blot.statics.blotName !== 'link' && blot.parent) blot = blot.parent;
+      if (!blot || !blot.statics || blot.statics.blotName !== 'link') return null;
+      return { index: quill.getIndex(blot), length: blot.length() };
+    }
+
+    async function linkHandler() {
+      const range = quill.getSelection(true) || { index: quill.getLength() - 1, length: 0 };
+      const current = quill.getFormat(range).link || '';
+      const extent = range.length ? range : (current ? linkExtent(range.index) : null);
+      const needsText = !range.length && !extent;
+
+      const buttons = [{ label: 'Cancel', value: '' }];
+      if (current) buttons.push({ label: 'Remove link', value: 'remove', kind: 'danger' });
+      buttons.push({ label: current ? 'Update link' : 'Add link', value: 'ok', kind: 'primary' });
+
+      const fields = [];
+      if (needsText) fields.push({ id: 'text', label: 'Text to show', placeholder: 'e.g. My science project' });
+      fields.push({ id: 'url', label: 'Web address (URL)', value: current, placeholder: 'https://…' });
+
+      const res = await openModal({
+        title: current ? 'Edit link' : 'Insert link',
+        message: range.length ? 'Link the selected text "' + quill.getText(range.index, range.length).slice(0, 60) + '"' : '',
+        fields, buttons
+      });
+      if (!res) { quill.setSelection(range); return; }
+
+      if (res.button === 'remove') {
+        const ext = extent || range;
+        quill.formatText(ext.index, ext.length, 'link', false, 'user');
+        return;
+      }
+      const url = normaliseUrl(res.values.url);
+      if (!url) { toast('Please enter a web address.', true); return; }
+      if (extent && extent.length) {
+        quill.formatText(extent.index, extent.length, 'link', url, 'user');
+        quill.setSelection(extent.index + extent.length, 0);
+      } else {
+        const text = (res.values.text || '').trim() || url.replace(/^mailto:/, '');
+        quill.insertText(range.index, text, 'link', url, 'user');
+        quill.insertText(range.index + text.length, ' ', { link: false }, 'user');
+        quill.setSelection(range.index + text.length + 1, 0);
+      }
+    }
+
+    async function imageHandler() {
+      const sel = quill.getSelection(true);
+      state.imageIndex = sel ? sel.index : null;
+      const res = await openModal({
+        title: 'Add an image',
+        html: '<label for="imageInput" class="btn primary block" style="margin-top:6px;color:#fff">⬆ Upload from this device…</label>' +
+              '<div class="hint" style="text-align:center">JPG, PNG, GIF or WebP · saved to your portfolio folder in Google Drive</div>' +
+              '<p class="or">— or use an image that is already online —</p>',
+        fields: [{ id: 'url', label: 'Image address (URL)', placeholder: 'https://…' }],
+        buttons: [{ label: 'Cancel', value: '' }, { label: 'Insert from URL', value: 'url' }]
+      });
+      if (!res) return;
+      const url = normaliseUrl(res.values.url);
+      if (!/^https:\/\//i.test(url)) { toast('Please paste an https:// image link.', true); return; }
+      const at = state.imageIndex != null ? state.imageIndex : quill.getLength() - 1;
+      quill.insertEmbed(at, 'image', url, 'user');
+      quill.setSelection(at + 1, 0);
+    }
+
+    /* =================== Image upload =================== */
+    const MAX_SIDE = 1600;
+    const KEEP_ORIGINAL_BYTES = 1.5e6;
+    const MAX_FILE_BYTES = 20e6;
+
+    const UPLOAD_CONCURRENCY = 3;       // upload up to 3 images at the same time
+    const PRELOAD_TIMEOUT_MS = 10000;
+
+    /*
+     * Fast upload flow:
+     *  1. Shrink the photo on the device and show it in the editor immediately (local preview + spinner).
+     *  2. Upload to Drive in the background (several at once).
+     *  3. Preload the Drive copy, then silently swap the preview for it.
+     */
+    async function uploadImages(files, index) {
+      if (state.view !== 'edit') { toast('Open an entry in Edit mode to add images.', true); return; }
+      const images = Array.from(files || []).filter(f => /^image\/(png|jpe?g|gif|webp)$/i.test(f.type));
+      if (!images.length) { toast('Choose a JPG, PNG, GIF or WebP image.', true); return; }
+      let at = index;
+      if (at == null) { const s = quill.getSelection(); at = s ? s.index : quill.getLength() - 1; }
+
+      state.uploading += images.length;
+      updateUploadStatus();
+      const tasks = [];
+      for (const f of images) {
+        if (f.size > MAX_FILE_BYTES) { toast(f.name + ' is too large (max 20 MB).', true); state.uploading--; continue; }
+        try {
+          const prepared = await prepareImage(f);
+          const preview = 'data:' + prepared.mimeType + ';base64,' + prepared.base64;
+          quill.insertEmbed(at, 'image', preview, 'user');
+          at += 1;
+          quill.setSelection(at, 0, 'silent');
+          addUploadOverlay(preview);
+          tasks.push({ prepared, preview, name: f.name });
+        } catch (err) {
+          toast(err.message, true);
+          state.uploading--;
+        }
+      }
+      setDirty(true);
+      updateUploadStatus();
+      await runPool(tasks, UPLOAD_CONCURRENCY, uploadOne);
+    }
+
+    async function uploadOne(task) {
+      try {
+        const res = await run('uploadImage', state.token, task.prepared);
+        let url = res.url;
+        try {
+          await preload(url);
+        } catch (e) {
+          const thumb = 'https://drive.google.com/thumbnail?id=' + res.id + '&sz=w2000';
+          try { await preload(thumb); url = thumb; } catch (e2) { /* keep lh3 URL; view mode retries */ }
+        }
+        previewImgs(task.preview).forEach(img => img.setAttribute('src', url));
+        setDirty(true);
+        if (res.sharing === 'private') toast('Uploaded, but Drive sharing is restricted, so the image may not show for others.', true);
+      } catch (err) {
+        previewImgs(task.preview).forEach(img => {
+          const blot = Quill.find(img);
+          if (blot) quill.deleteText(quill.getIndex(blot), 1, 'user');
+        });
+        toast('Upload failed for ' + task.name + ': ' + err.message, true);
+      } finally {
+        removeUploadOverlay(task.preview);
+        state.uploading--;
+        updateUploadStatus();
+        if (!state.uploading) toast('Images uploaded. Remember to Save.');
+      }
+    }
+
+    function previewImgs(preview) {
+      return Array.from(quill.root.querySelectorAll('img')).filter(i => i.getAttribute('src') === preview);
+    }
+
+    function preload(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const timer = setTimeout(resolve, PRELOAD_TIMEOUT_MS); // don't wait forever on slow networks
+        img.onload = () => { clearTimeout(timer); resolve(); };
+        img.onerror = () => { clearTimeout(timer); reject(new Error('preload failed')); };
+        img.src = url;
+      });
+    }
+
+    async function runPool(items, limit, worker) {
+      let next = 0;
+      const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (next < items.length) await worker(items[next++]);
+      });
+      await Promise.all(lanes);
+    }
+
+    function updateUploadStatus() {
+      const busy = state.uploading > 0;
+      $('saveBtn').disabled = busy;
+      if (busy) {
+        $('status').innerHTML = '<span class="spinner"></span> Uploading ' + state.uploading + ' image' + (state.uploading === 1 ? '' : 's') + '…';
+      } else {
+        setDirty(state.dirty);
+      }
+    }
+
+    /* Spinner overlays sit on top of images that are still uploading (kept outside the editor content). */
+    const uploadOverlays = new Map();
+    let overlayTimer = null;
+
+    function addUploadOverlay(preview) {
+      const el = document.createElement('div');
+      el.className = 'up-overlay';
+      el.innerHTML = '<span class="spinner big"></span><span>Uploading…</span>';
+      quill.container.appendChild(el);
+      uploadOverlays.set(preview, el);
+      positionOverlays();
+      if (!overlayTimer) overlayTimer = setInterval(positionOverlays, 150);
+    }
+
+    function removeUploadOverlay(preview) {
+      const el = uploadOverlays.get(preview);
+      if (el) el.remove();
+      uploadOverlays.delete(preview);
+      if (!uploadOverlays.size && overlayTimer) { clearInterval(overlayTimer); overlayTimer = null; }
+    }
+
+    function positionOverlays() {
+      const box = quill.container.getBoundingClientRect();
+      uploadOverlays.forEach((el, preview) => {
+        const img = previewImgs(preview)[0];
+        if (!img) { el.style.display = 'none'; return; }
+        const r = img.getBoundingClientRect();
+        Object.assign(el.style, {
+          display: 'flex',
+          left: (r.left - box.left) + 'px', top: (r.top - box.top) + 'px',
+          width: Math.max(r.width, 120) + 'px', height: Math.max(r.height, 60) + 'px'
+        });
+      });
+    }
+
+    /* Shrinks big photos so uploads are quick. Returns { name, mimeType, base64 }. */
+    function prepareImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read ' + file.name));
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const original = { name: file.name, mimeType: file.type, base64: dataUrl.split(',')[1] };
+          if (file.type === 'image/gif') return resolve(original);
+          const img = new Image();
+          img.onerror = () => reject(new Error('This image format is not supported.'));
+          img.onload = () => {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            if (w <= MAX_SIDE && h <= MAX_SIDE && file.size <= KEEP_ORIGINAL_BYTES) return resolve(original);
+            const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+            w = Math.round(w * scale); h = Math.round(h * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            const png = file.type === 'image/png';
+            if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+            ctx.drawImage(img, 0, 0, w, h);
+            const type = png ? 'image/png' : 'image/jpeg';
+            const base = file.name.replace(/\.[^.]+$/, '');
+            resolve({ name: base + (png ? '.png' : '.jpg'), mimeType: type, base64: canvas.toDataURL(type, 0.85).split(',')[1] });
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =================== Boot & auth =================== */
+    window.addEventListener('load', async () => {
+      initEditor();
+      bindEvents();
+      try { state.token = sessionStorage.getItem('lp_token'); } catch (e) {}
+      try {
+        const boot = await run('getBootstrap', state.token);
+        state.boot = boot;
+        document.querySelectorAll('.appTitle').forEach(el => el.textContent = boot.title);
+        document.title = boot.title;
+        if (boot.user) return enterApp(boot.user);
+        storeToken(null);
+        setAuthTab(boot.needsSetup ? 'setup' : 'login');
+        showScreen('authView');
+      } catch (err) {
+        $('errorMsg').textContent = err.message;
+        showScreen('errorView');
+      }
+    });
+
+    async function enterApp(user) {
+      state.user = user;
+      state.boot.needsSetup = false;
+      renderWho();
+      $('newBtn').classList.toggle('hidden', !!user.isTeacher);
+      $('usersBtn').classList.toggle('hidden', !user.isTeacher);
+      try { state.layout = localStorage.getItem('lp_layout') || 'list'; } catch (e) {}
+      showScreen('appView');
+      await loadEntries();
+      if (user.isTeacher) showClass(); else showHome(user.id);
+    }
+
+    function renderWho() {
+      $('whoName').textContent = state.user.name;
+      $('roleBadge').textContent = state.user.isTeacher ? 'Teacher' : 'Student';
+      $('roleBadge').className = 'pill role-' + (state.user.isTeacher ? 'teacher' : 'student');
+    }
+
+    function sessionExpired() {
+      if (!state.user) return;
+      storeToken(null);
+      state.user = null;
+      state.dirty = false;
+      if (modalResolve) closeModal(null);
+      setAuthTab('login');
+      $('authError').textContent = 'You were signed out (session ended or passcode changed). Please sign in again.';
+      showScreen('authView');
+    }
+
+    /* Sign-in screen has three modes: login, register (student self sign-up, if allowed), setup (first teacher). */
+    function setAuthTab(tab) {
+      const b = state.boot;
+      state.authTab = tab;
+      const setup = tab === 'setup', reg = tab === 'register';
+      $('authTabs').classList.toggle('hidden', setup || !b.allowSignup);
+      $('tabLogin').classList.toggle('on', tab === 'login');
+      $('tabRegister').classList.toggle('on', reg);
+      $('setupRow').classList.toggle('hidden', !setup);
+      $('nameRow').classList.toggle('hidden', !(setup || reg));
+      $('confirmRow').classList.toggle('hidden', !(setup || reg));
+      $('codeRow').classList.toggle('hidden', !(reg && b.needsClassCode));
+      $('forgotHint').classList.toggle('hidden', tab !== 'login');
+      $('setupNote').classList.toggle('hidden', !setup);
+      $('authSub').textContent = setup ? 'Welcome! Set up the first teacher account.'
+        : reg ? 'Create your student account.'
+        : 'Sign in with the username and passcode from your teacher.';
+      if (setup) {
+        $('setupNote').innerHTML = b.setupLocked
+          ? '🔒 Setup is locked. In Code.gs, set <strong>SETUP_CODE</strong> to a secret word, then deploy a new version and reload this page.'
+          : 'This account will be a <strong>teacher</strong>. Afterwards, add students and other teachers from the <strong>Users</strong> page.';
+      }
+      $('authBtn').disabled = setup && b.setupLocked;
+      $('authBtn').textContent = setup ? 'Create teacher account' : reg ? 'Create account' : 'Sign in';
+      $('pin').autocomplete = tab === 'login' ? 'current-password' : 'new-password';
+      $('authError').textContent = '';
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const tab = state.authTab;
+      const u = $('username').value, p = $('pin').value;
+      $('authError').textContent = '';
+      if (tab !== 'login' && p !== $('pin2').value) { $('authError').textContent = 'The passcodes do not match.'; return; }
+      $('authBtn').disabled = true;
+      try {
+        const res = tab === 'setup' ? await run('setupFirstTeacher', $('setupCode').value, u, $('regName').value, p)
+          : tab === 'register' ? await run('register', u, $('regName').value, p, $('classCode').value)
+          : await run('login', u, p);
+        storeToken(res.token);
+        $('pin').value = ''; $('pin2').value = ''; $('setupCode').value = '';
+        await enterApp(res.user);
+      } catch (err) {
+        $('authError').textContent = err.message;
+      } finally {
+        $('authBtn').disabled = false;
+      }
+    }
+
+    async function doLogout() {
+      if (!(await confirmDiscard())) return;
+      try { await run('logout', state.token); } catch (e) {}
+      storeToken(null);
+      state.user = null; state.entries = []; state.users = []; state.current = null; state.dirty = false;
+      $('username').value = '';
+      setAuthTab('login');
+      showScreen('authView');
+    }
+
+    /* Account box: display name + change own passcode. */
+    async function openAccount(prefill) {
+      prefill = prefill || {};
+      const res = await openModal({
+        title: 'My account',
+        html: '<p class="modal-msg">Username: <strong class="mono">' + esc(state.user.id) + '</strong> · ' +
+          (state.user.isTeacher ? 'Teacher' : 'Student') + '</p>',
+        fields: [
+          { id: 'name', label: 'Display name', value: prefill.name != null ? prefill.name : state.user.name, hint: 'Shown on your portfolio and entries.' },
+          { id: 'current', label: 'Current passcode', type: 'password', autocomplete: 'current-password', placeholder: 'Only needed to change your passcode' },
+          { id: 'next', label: 'New passcode', type: 'password', autocomplete: 'new-password', placeholder: 'At least ' + (state.boot.minPasscode || 4) + ' characters' },
+          { id: 'confirm', label: 'Confirm new passcode', type: 'password', autocomplete: 'new-password' }
+        ],
+        buttons: [{ label: 'Cancel', value: '' }, { label: 'Save', value: 'ok', kind: 'primary' }]
+      });
+      if (!res) return;
+      const v = res.values;
+      try {
+        const name = v.name.trim();
+        if (!name) throw new Error('Please enter a name.');
+        if (v.next || v.current) {
+          if (!v.current) throw new Error('Enter your current passcode to change it.');
+          if (v.next !== v.confirm) throw new Error('The new passcodes do not match.');
+        }
+        if (name !== state.user.name) {
+          state.user = await run('setDisplayName', state.token, name);
+          renderWho();
+        }
+        if (v.next) {
+          await run('changePasscode', state.token, v.current, v.next);
+          toast('Passcode changed. Other devices have been signed out.');
+        } else {
+          toast('Saved.');
+        }
+      } catch (err) {
+        toast(err.message, true);
+        openAccount({ name: v.name });
+      }
+    }
+
+    /* =================== Teacher: user accounts =================== */
+    const ROLE_OPTIONS = [{ value: 'student', label: 'Student' }, { value: 'teacher', label: 'Teacher' }];
+
+    function randomPasscode() {
+      let s = '';
+      const a = new Uint32Array(6);
+      crypto.getRandomValues(a);
+      a.forEach(n => { s += n % 10; });
+      return s;
+    }
+
+    async function showUsers() {
+      if (!(await confirmDiscard())) return;
+      state.dirty = false;
+      state.current = null;
+      setView('users');
+      $('usersBody').innerHTML = '<tr><td colspan="6" class="empty">Loading…</td></tr>';
+      try {
+        state.users = await run('listUsers', state.token);
+        syncRoster();
+        renderUsers();
+      } catch (err) {
+        $('usersBody').innerHTML = '<tr><td colspan="6" class="empty">' + esc(err.message) + '</td></tr>';
+      }
+    }
+
+    /* Keeps the class overview in step with account changes. */
+    function syncRoster() {
+      state.roster = state.users.filter(u => u.role === 'student').map(u => ({ id: u.username, name: u.name, disabled: u.disabled }));
+    }
+
+    function renderUsers() {
+      const q = $('userSearch').value.trim().toLowerCase();
+      const role = $('userRoleFilter').value;
+      const all = state.users;
+      const students = all.filter(u => u.role === 'student').length;
+      const off = all.filter(u => u.disabled).length;
+      $('usersStats').textContent = plural(all.length, 'account', 'accounts') + ' · ' + plural(students, 'student', 'students') + ' · ' +
+        plural(all.length - students, 'teacher', 'teachers') + (off ? ' · ' + off + ' turned off' : '');
+      const list = all.filter(u => (!role || u.role === role) && (!q || (u.name + ' ' + u.username).toLowerCase().indexOf(q) !== -1));
+      if (!list.length) {
+        $('usersBody').innerHTML = '<tr><td colspan="6" class="empty">' + (all.length ? 'No accounts match.' : 'No accounts yet.') + '</td></tr>';
+        return;
+      }
+      $('usersBody').innerHTML = list.map(u => {
+        const me = u.username === state.user.id;
+        return '<tr class="' + (u.disabled ? 'is-off' : '') + '" data-user="' + esc(u.username) + '">' +
+          '<td><strong>' + esc(u.name) + '</strong>' + (me ? ' <span class="sid">(you)</span>' : '') + '</td>' +
+          '<td class="mono">' + esc(u.username) + '</td>' +
+          '<td><span class="pill role-' + u.role + '">' + (u.role === 'teacher' ? 'Teacher' : 'Student') + '</span></td>' +
+          '<td>' + (u.lastLogin ? esc(ago(u.lastLogin)) : '<span class="sid">Never</span>') + '</td>' +
+          '<td>' + (u.disabled ? '<span class="pill off">Turned off</span>' : '<span class="pill ok">Active</span>') + '</td>' +
+          '<td style="text-align:right"><button type="button" class="row-btn" data-edit="' + esc(u.username) + '">Edit</button></td></tr>';
+      }).join('');
+    }
+
+    async function openAddUser(prefill) {
+      prefill = prefill || {};
+      const res = await openModal({
+        title: 'Add a user',
+        fields: [
+          { id: 'username', label: 'Username', value: prefill.username, placeholder: 'e.g. amy.tan', mono: true, autocomplete: 'off', hint: 'Letters, numbers, dot, dash, underscore or @. Cannot be changed later.' },
+          { id: 'name', label: 'Full name', value: prefill.name, placeholder: 'e.g. Amy Tan' },
+          { id: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS, value: prefill.role || 'student' },
+          { id: 'passcode', label: 'Passcode', value: prefill.passcode || randomPasscode(), mono: true, autocomplete: 'off', hint: 'Give this to the user. They can change it later under Account.' }
+        ],
+        buttons: [{ label: 'Cancel', value: '' }, { label: 'Add user', value: 'ok', kind: 'primary' }]
+      });
+      if (!res) return;
+      const v = res.values;
+      try {
+        const u = await run('addUser', state.token, v);
+        state.users.push(u);
+        syncRoster();
+        renderUsers();
+        showCredentials([{ name: u.name, username: u.username, role: u.role, passcode: v.passcode }], [], 'User added');
+      } catch (err) {
+        toast(err.message, true);
+        openAddUser(v);
+      }
+    }
+
+    async function openEditUser(username) {
+      const u = state.users.find(x => x.username === username);
+      if (!u) return;
+      const me = u.username === state.user.id;
+      const buttons = [];
+      if (!me) buttons.push({ label: 'Delete account', value: 'delete', kind: 'danger' });
+      buttons.push({ label: 'Cancel', value: '' }, { label: 'Save changes', value: 'ok', kind: 'primary' });
+      const res = await openModal({
+        title: 'Edit ' + u.name,
+        html: '<p class="modal-msg">Username: <strong class="mono">' + esc(u.username) + '</strong>' +
+          (u.lastLogin ? ' · last signed in ' + esc(ago(u.lastLogin)) : ' · never signed in') + '</p>',
+        fields: [
+          { id: 'name', label: 'Full name', value: u.name },
+          { id: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS, value: u.role, disabled: me, hint: me ? "You can't change your own role." : '' },
+          { id: 'passcode', label: 'Reset passcode', mono: true, autocomplete: 'off', placeholder: 'Leave blank to keep the current passcode',
+            hint: 'Setting a new passcode signs this user out on all devices.' }
+        ].concat(me ? [] : [{ id: 'disabled', label: "Turn off this account (they can't sign in; their work is kept)", type: 'checkbox', value: u.disabled }]),
+        buttons
+      });
+      if (!res) return;
+      const v = res.values;
+      if (res.button === 'delete') {
+        const ok = await confirmBox('Delete ' + u.name + '?',
+          'The account "' + u.username + '" will be removed and can no longer sign in. Their portfolio entries and images stay in the sheet and Drive. ' +
+          'Tip: "Turn off" keeps the account so you can switch it back on later.', 'Delete account', true);
+        if (!ok) return;
+        try {
+          await run('deleteUser', state.token, u.username);
+          state.users = state.users.filter(x => x.username !== u.username);
+          syncRoster();
+          renderUsers();
+          toast('Account deleted.');
+        } catch (err) { toast(err.message, true); }
+        return;
+      }
+      try {
+        const updated = await run('updateUser', state.token, {
+          username: u.username, name: v.name, role: me ? 'teacher' : v.role, disabled: me ? false : !!v.disabled, passcode: v.passcode.trim()
+        });
+        Object.assign(u, updated);
+        syncRoster();
+        renderUsers();
+        if (me) { state.user.name = updated.name; renderWho(); }
+        if (v.passcode.trim()) showCredentials([{ name: u.name, username: u.username, role: u.role, passcode: v.passcode.trim() }], [], 'Passcode reset');
+        else toast('Saved.');
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function openBulkAdd(prefill) {
+      const res = await openModal({
+        title: 'Add a class list', wide: true,
+        message: 'One account per line: username, full name, role, passcode. Role and passcode are optional ' +
+          '(default: student, with a random 6-digit passcode). You can paste columns straight from a spreadsheet.',
+        fields: [{ id: 'text', label: 'Accounts', type: 'textarea', rows: 10, value: prefill || '',
+          placeholder: 'amy.tan, Amy Tan\nben.lim, Ben Lim, student, 4821\nmrs.lee, Mrs Lee, teacher' }],
+        buttons: [{ label: 'Cancel', value: '' }, { label: 'Add accounts', value: 'ok', kind: 'primary' }]
+      });
+      if (!res) return;
+      try {
+        const results = await run('bulkAddUsers', state.token, res.values.text);
+        state.users = await run('listUsers', state.token);
+        syncRoster();
+        renderUsers();
+        showCredentials(results.filter(r => r.ok), results.filter(r => !r.ok), 'Class list added');
+      } catch (err) {
+        toast(err.message, true);
+        openBulkAdd(res.values.text);
+      }
+    }
+
+    /* Shows new usernames + passcodes once, with a Copy button (pastes neatly into a spreadsheet). */
+    function showCredentials(ok, failed, title) {
+      const tsv = 'Name\tUsername\tRole\tPasscode\n' + ok.map(r => [r.name, r.username, r.role, r.passcode].join('\t')).join('\n');
+      const html =
+        (ok.length ? '<p class="modal-msg">' + plural(ok.length, 'account', 'accounts') + ' ready. ' +
+          '<strong>Passcodes are only shown now</strong>: copy them before closing (you can always reset one later).</p>' +
+          '<div class="scroll"><table class="class-table"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Passcode</th></tr></thead><tbody>' +
+          ok.map(r => '<tr><td>' + esc(r.name) + '</td><td class="mono">' + esc(r.username) + '</td><td>' + esc(r.role) +
+            '</td><td class="mono"><strong>' + esc(r.passcode) + '</strong></td></tr>').join('') + '</tbody></table></div>' +
+          '<div class="edit-actions"><button type="button" class="primary" id="copyCreds">Copy list</button>' +
+          '<span class="hint">Paste into a spreadsheet or document to print sign-in slips.</span></div>' : '') +
+        (failed.length ? '<p class="modal-msg" style="margin-top:14px;color:var(--danger)">' + plural(failed.length, 'line was', 'lines were') + ' not added:</p>' +
+          '<ul style="margin:4px 0 0;padding-left:20px;font-size:14px">' + failed.map(r => '<li>' + esc(r.error) + '</li>').join('') + '</ul>' : '');
+      openModal({
+        title: title, wide: true, html,
+        buttons: [{ label: 'Done', value: 'ok', kind: ok.length ? '' : 'primary' }],
+        onOpen: () => { const b = $('copyCreds'); if (b) b.onclick = () => copyText(tsv); }
+      });
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      }
+      toast('Copied to clipboard.');
+    }
+
+    /* =================== Views =================== */
+    const VIEWS = ['class', 'users', 'home', 'view', 'edit', 'history', 'portfolio'];
+    function setView(view) {
+      state.view = view;
+      VIEWS.forEach(v => $(v + 'Mode').classList.toggle('hidden', v !== view));
+      window.scrollTo(0, 0);
+    }
+
+    function goHome() {
+      if (state.user.isTeacher && (!state.homeStudent || state.view === 'home')) showClass();
+      else showHome(state.homeStudent || state.user.id);
+    }
+
+    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function shortDate(iso) { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function tagsHtml(e) { return e.tags.map(t => '<span class="tag">' + esc(t) + '</span>').join(''); }
+
+    /* Adds plain text + first image to an entry for cards and search (DOMParser does not load images). */
+    function enrich(e) {
+      const doc = new DOMParser().parseFromString(e.contentHtml || '', 'text/html');
+      doc.querySelectorAll('.ql-ui').forEach(x => x.remove());
+      e.text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+      const img = doc.querySelector('img[src]');
+      e.image = img ? img.getAttribute('src') : '';
+      return e;
+    }
+    function upsertEntry(saved) {
+      enrich(saved);
+      state.entries = state.entries.filter(e => e.id !== saved.id);
+      state.entries.unshift(saved);
+      return saved;
+    }
+
+    function studentName(id) {
+      const r = state.roster.find(x => x.id === id);
+      const e = state.entries.find(x => x.student === id && x.studentName);
+      return (e && e.studentName) || (r && r.name) || id;
+    }
+
+    /* Spinner until loaded; Drive images fall back to the thumbnail service if the main link fails. */
+    function wireImage(img) {
+      img.decoding = 'async';
+      const done = () => img.classList.add('loaded');
+      const fallback = () => {
+        const m = img.src.match(/lh3\.googleusercontent\.com\/d\/([\w-]+)/);
+        if (m && !img.dataset.fb) { img.dataset.fb = '1'; img.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w2000'; }
+        else img.classList.add('loaded', 'broken');
+      };
+      img.addEventListener('load', done);
+      img.addEventListener('error', fallback);
+      if (img.complete) { img.naturalWidth > 0 ? done() : fallback(); }
+    }
+
+    /* =================== Home: timeline =================== */
+    function homeEntries() { return state.entries.filter(e => e.student === state.homeStudent); }
+
+    function showHome(studentId) {
+      if (studentId !== state.homeStudent) {
+        state.homeStudent = studentId;
+        state.tag = ''; state.q = ''; $('search').value = '';
+      }
+      state.current = null;
+      renderHome();
+      setView('home');
+    }
+
+    function renderHome() {
+      const own = state.homeStudent === state.user.id;
+      const all = homeEntries();
+      $('toClassBtn').classList.toggle('hidden', !state.user.isTeacher);
+      $('homeKicker').textContent = own ? 'My portfolio' : 'Student portfolio';
+      $('homeTitle').textContent = own ? 'My learning journey' : studentName(state.homeStudent);
+      $('search').placeholder = own ? 'Search my entries…' : 'Search entries…';
+      const stars = all.filter(e => e.starred).length;
+      const last = all.length ? all.reduce((a, b) => (a.updatedAt > b.updatedAt ? a : b)).updatedAt : null;
+      $('homeStats').textContent = all.length
+        ? [plural(all.length, 'entry', 'entries'), stars ? stars + ' starred as best work' : '', 'last update ' + ago(last)].filter(Boolean).join(' · ')
+        : '';
+      $('portfolioBtn').classList.toggle('hidden', !all.length);
+      $('sortSel').value = state.sort;
+      document.querySelectorAll('#layoutSeg button').forEach(b => b.classList.toggle('on', b.dataset.layout === state.layout));
+      document.querySelector('#homeMode .controls-row').classList.toggle('hidden', !all.length);
+      renderChips(all);
+      renderTimeline(all);
+    }
+
+    function renderChips(all) {
+      const counts = {}, label = {};
+      all.forEach(e => e.tags.forEach(t => { const k = t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; label[k] = label[k] || t; }));
+      const stars = all.filter(e => e.starred).length;
+      if (state.tag === '__star' ? !stars : (state.tag && !counts[state.tag])) state.tag = '';
+      const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+      const chip = (val, text, n, cls) => '<button type="button" class="chip ' + (cls || '') + (state.tag === val ? ' on' : '') +
+        '" data-tag="' + esc(val) + '">' + esc(text) + ' <span class="n">' + n + '</span></button>';
+      $('chips').innerHTML = all.length
+        ? chip('', 'All', all.length) + (stars ? chip('__star', '★ Best work', stars, 'star') : '') + keys.map(k => chip(k, label[k], counts[k])).join('')
+        : '';
+    }
+
+    function matchesTag(e) {
+      if (state.tag === '__star') return e.starred;
+      if (state.tag) return e.tags.some(t => t.toLowerCase() === state.tag);
+      return true;
+    }
+
+    function filteredSorted(all) {
+      const q = state.q.trim().toLowerCase();
+      const key = state.sort === 'updated' ? 'updatedAt' : 'createdAt';
+      const list = all.filter(e => matchesTag(e) &&
+        (!q || (e.title + ' ' + e.tags.join(' ') + ' ' + e.text).toLowerCase().indexOf(q) !== -1));
+      list.sort((a, b) => state.sort === 'oldest' ? a[key].localeCompare(b[key]) : b[key].localeCompare(a[key]));
+      return { list, key };
+    }
+
+    function renderTimeline(all) {
+      all = all || homeEntries();
+      const own = state.homeStudent === state.user.id;
+      if (!all.length) {
+        $('timeline').innerHTML = own
+          ? '<div class="big-empty"><h3>Your learning journey starts here</h3><p>What are you learning right now? Write your first entry.</p>' +
+            '<p><button class="primary" type="button" data-action="new">+ Write your first entry</button></p></div>'
+          : '<div class="big-empty"><h3>No entries yet</h3><p>This student has not written anything yet.</p></div>';
+        return;
+      }
+      const { list, key } = filteredSorted(all);
+      if (!list.length) {
+        $('timeline').innerHTML = '<div class="big-empty"><h3>Nothing matches</h3><p>Try another tag or search word.</p>' +
+          '<p><button type="button" data-action="clear">Clear filters</button></p></div>';
+        return;
+      }
+      const groups = [];
+      list.forEach(e => {
+        const d = new Date(e[key]);
+        const k = d.getFullYear() + '-' + d.getMonth();
+        let g = groups[groups.length - 1];
+        if (!g || g.k !== k) { g = { k, label: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), items: [] }; groups.push(g); }
+        g.items.push(e);
+      });
+      const prefix = state.sort === 'updated' ? 'Updated in ' : '';
+      $('timeline').innerHTML = groups.map(g =>
+        '<div class="month"><h3>' + esc(prefix + g.label) + '</h3><span class="cnt">' + plural(g.items.length, 'entry', 'entries') + '</span></div>' +
+        (state.layout === 'gallery'
+          ? '<div class="gallery">' + g.items.map(galleryCard).join('') + '</div>'
+          : '<div class="tl">' + g.items.map(e => '<div class="tl-item' + (e.starred ? ' starred' : '') + '">' + listCard(e) + '</div>').join('') + '</div>')
+      ).join('');
+      $('timeline').querySelectorAll('img').forEach(wireImage);
+    }
+
+    function growth(e) {
+      return e.version > 1
+        ? '<span class="growth" title="Each save is kept as a version">↗ Revised ' + plural(e.version - 1, 'time', 'times') + '</span>'
+        : '<span class="growth first">First draft</span>';
+    }
+    function starHtml(e) {
+      if (isOwner(e)) {
+        return '<button type="button" class="star-btn' + (e.starred ? ' on' : '') + '" data-star="' + esc(e.id) + '" title="' +
+          (e.starred ? 'Remove from best work' : 'Mark as best work') + '">' + (e.starred ? '★' : '☆') + '</button>';
+      }
+      return e.starred ? '<span class="star-static" title="Best work">★</span>' : '';
+    }
+    function listCard(e) {
+      return '<div class="ecard" data-id="' + esc(e.id) + '"><div class="c-main">' +
+        '<div class="c-top"><span>' + esc(shortDate(e.createdAt)) + '</span>' +
+        (e.version > 1 ? '<span>· updated ' + esc(ago(e.updatedAt)) + '</span>' : '') + starHtml(e) + '</div>' +
+        '<h4>' + esc(e.title || 'Untitled entry') + '</h4>' +
+        (e.text ? '<p class="c-ex">' + esc(e.text.slice(0, 240)) + '</p>' : '') +
+        '<div class="c-foot">' + tagsHtml(e) + growth(e) + '</div></div>' +
+        (e.image ? '<img class="c-thumb" alt="" loading="lazy" src="' + esc(e.image) + '">' : '') +
+        '</div>';
+    }
+    function galleryCard(e) {
+      return '<div class="gcard" data-id="' + esc(e.id) + '">' +
+        (e.image ? '<img class="g-img" alt="" loading="lazy" src="' + esc(e.image) + '">'
+                 : '<div class="g-noimg">' + esc((e.text || 'No text yet').slice(0, 170)) + '</div>') +
+        '<div class="g-body"><h4>' + esc(e.title || 'Untitled entry') + '</h4>' +
+        '<div class="g-meta"><span>' + esc(shortDate(e.createdAt)) + (e.version > 1 ? ' · revised ' + (e.version - 1) + '×' : '') + '</span>' + starHtml(e) + '</div></div></div>';
+    }
+
+    async function toggleStar(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e || !isOwner(e)) return;
+      const want = !e.starred;
+      e.starred = want;
+      refreshAfterStar();
+      try {
+        const r = await run('toggleStar', state.token, id, want);
+        e.starred = r.starred;
+        toast(want ? '★ Added to your best work' : 'Removed from best work');
+      } catch (err) {
+        e.starred = !want;
+        toast(err.message, true);
+      }
+      refreshAfterStar();
+    }
+    function refreshAfterStar() {
+      if (state.view === 'home') renderHome();
+      if (state.view === 'view') renderView();
+    }
+
+    /* =================== Teacher: class overview =================== */
+    function showClass() {
+      state.current = null;
+      state.homeStudent = null;
+      renderClass();
+      setView('class');
+    }
+
+    function classRows() {
+      const map = {};
+      state.roster.forEach(r => { map[r.id] = { id: r.id, name: r.name, rosterName: true, disabled: !!r.disabled, count: 0, stars: 0, last: '' }; });
+      state.entries.forEach(e => {
+        const m = map[e.student] || (map[e.student] = { id: e.student, name: e.studentName || e.student, count: 0, stars: 0, last: '' });
+        m.count++;
+        if (e.starred) m.stars++;
+        if (e.updatedAt > m.last) m.last = e.updatedAt;
+        if (e.studentName && !m.rosterName) m.name = e.studentName;
+      });
+      return Object.values(map).map(m => {
+        m.days = m.last ? (Date.now() - new Date(m.last)) / 86400000 : Infinity;
+        m.rank = m.disabled ? 3 : !m.count ? 0 : m.days > 7 ? 1 : 2;
+        return m;
+      });
+    }
+
+    function renderClass() {
+      const rows = classRows();
+      const current = rows.filter(r => !r.disabled);
+      const active = current.filter(r => r.rank === 2).length;
+      $('classStats').textContent = current.length
+        ? plural(current.length, 'student', 'students') + ' · ' + active + ' updated in the last 7 days · ' + (current.length - active) + ' may need a nudge'
+        : '';
+      const q = $('classSearch').value.trim().toLowerCase();
+      const sort = $('classSort').value;
+      const list = rows.filter(r => !q || (r.name + ' ' + r.id).toLowerCase().indexOf(q) !== -1);
+      list.sort((a, b) => {
+        if (sort === 'name') return a.name.localeCompare(b.name);
+        if (sort === 'entries') return b.count - a.count || a.name.localeCompare(b.name);
+        if (sort === 'recent') return (b.last || '').localeCompare(a.last || '');
+        return a.rank - b.rank || b.days - a.days || a.name.localeCompare(b.name);
+      });
+      if (!rows.length) {
+        $('classBody').innerHTML = '<tr><td colspan="5"><div class="big-empty"><h3>No students yet</h3>' +
+          '<p>Add student accounts on the Users page and they will appear here.</p>' +
+          '<p><button class="primary" type="button" id="classAddUsers">👥 Go to Users</button></p></div></td></tr>';
+        $('classAddUsers').onclick = showUsers;
+        return;
+      }
+      $('classBody').innerHTML = list.map(r => {
+        const status = r.rank === 3 ? '<span class="pill off">Account off</span>'
+          : r.rank === 0 ? '<span class="pill bad">No entries yet</span>'
+          : r.rank === 1 ? '<span class="pill warn">Quiet for ' + Math.floor(r.days) + ' days</span>'
+          : '<span class="pill ok">Active</span>';
+        return '<tr data-student="' + esc(r.id) + '"><td><strong>' + esc(r.name) + '</strong><div class="sid">' + esc(r.id) + '</div></td>' +
+          '<td class="num">' + r.count + '</td><td class="num">' + (r.stars || '—') + '</td>' +
+          '<td>' + (r.last ? esc(shortDate(r.last)) + '<div class="sid">' + esc(ago(r.last)) + '</div>' : '—') + '</td>' +
+          '<td>' + status + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="empty">No students match.</td></tr>';
+    }
+
+    /* =================== Entry view =================== */
+    /* Polished HTML for one entry or one version. */
+    function articleHtml(e, opts) {
+      opts = opts || {};
+      const meta = opts.versionView
+        ? ['Version ' + e.version, 'Saved ' + fmt(e.updatedAt), 'by ' + (e.studentName || e.student)]
+        : ['Created ' + fmtDate(e.createdAt), 'Last updated ' + fmt(e.updatedAt), 'Version ' + e.version];
+      const body = (e.contentHtml || '').replace(/<p><br><\/p>/g, '').trim()
+        ? e.contentHtml : '<p class="a-empty">No content yet.</p>';
+      return '<article class="article"' + (opts.anchor ? ' id="' + opts.anchor + '"' : '') + '>' +
+        (opts.showStudent ? '<div class="kicker">' + esc(e.studentName || e.student) + '</div>' : '') +
+        '<h1 class="a-title">' + esc(e.title || 'Untitled entry') + '</h1>' +
+        '<div class="a-meta">' + (e.starred && !opts.versionView ? '<span class="a-star">★ Best work</span><span>·</span>' : '') +
+        meta.map(esc).join('<span>·</span>') + '</div>' +
+        (e.tags && e.tags.length ? '<div class="a-tags">' + tagsHtml(e) + '</div>' : '') +
+        (opts.showNote && e.note ? '<div class="a-note">📝 ' + esc(e.note) + '</div>' : '') +
+        '<hr class="a-rule">' +
+        '<div class="ql-snow"><div class="ql-editor a-body">' + body + '</div></div>' +
+        '</article>';
+    }
+
+    /* Rendered content: links open in a new tab, images get a spinner + fallback. */
+    function polish(container) {
+      container.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+      container.querySelectorAll('.a-body a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+      container.querySelectorAll('.a-body img').forEach(wireImage);
+    }
+
+    async function openEntry(id, force) {
+      if (!force && !(await confirmDiscard())) return;
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      state.current = e;
+      state.homeStudent = e.student;
+      state.dirty = false;
+      renderView();
+      setView('view');
+    }
+
+    function renderView() {
+      const e = state.current;
+      const own = isOwner(e);
+      $('viewBody').innerHTML = articleHtml(e, { showStudent: !own });
+      polish($('viewBody'));
+      $('viewBackBtn').textContent = '← ' + (own ? 'My portfolio' : studentName(e.student));
+      $('editBtn').classList.toggle('hidden', !own);
+      $('starBtn').classList.toggle('hidden', !own);
+      $('starBtn').textContent = e.starred ? '★ Best work' : '☆ Mark as best work';
+      $('starBtn').style.color = e.starred ? '#a87400' : '';
+      $('historyBtn').textContent = '🕘 Version history (' + e.version + ')';
+    }
+
+    /* =================== Edit =================== */
+    function startEdit(entry) {
+      state.current = entry || null;
+      $('editLabel').textContent = entry ? 'Editing' : 'New entry';
+      $('title').value = entry ? entry.title : '';
+      $('tags').value = entry ? entry.tags.join(', ') : (state.tag && state.tag !== '__star' ? state.tag : '');
+      $('note').value = '';
+      setEditorHtml(entry ? entry.contentHtml : '');
+      $('deleteBtn').classList.toggle('hidden', !entry);
+      setView('edit');
+      setDirty(false);
+      (entry ? quill : $('title')).focus();
+    }
+
+    async function newEntry() {
+      if (!(await confirmDiscard())) return;
+      state.homeStudent = state.user.id;
+      startEdit(null);
+    }
+
+    async function cancelEdit() {
+      if (!(await confirmDiscard())) return;
+      state.dirty = false;
+      if (state.current) { renderView(); setView('view'); }
+      else showHome(state.user.id);
+    }
+
+    async function save() {
+      if (state.view !== 'edit') return;
+      if (state.uploading) { toast('Please wait for the image upload to finish.', true); return; }
+      const title = $('title').value.trim();
+      const html = quill.root.innerHTML;
+      if (!title && !quill.getText().trim() && !quill.root.querySelector('img')) { toast('Write something before saving.', true); return; }
+      if (html.length > 45000) { toast('This entry is too long to save. Split it into two entries.', true); return; }
+
+      $('saveBtn').disabled = true;
+      $('status').textContent = 'Saving…';
+      try {
+        const saved = await run('saveEntry', state.token, {
+          id: state.current ? state.current.id : '',
+          version: state.current ? state.current.version : 0,
+          title: title,
+          tags: $('tags').value,
+          contentHtml: html,
+          note: $('note').value
+        });
+        state.current = upsertEntry(saved);
+        state.dirty = false;
+        renderLastUpdate();
+        renderView();
+        setView('view');
+        toast(saved.unchanged ? 'No changes to save.' : 'Saved as version ' + saved.version + ' · ' + fmt(saved.updatedAt));
+      } catch (err) {
+        $('status').textContent = '● Not saved';
+        toast(err.message, true);
+      } finally {
+        $('saveBtn').disabled = false;
+      }
+    }
+
+    async function del() {
+      const e = state.current;
+      if (!e || !isOwner(e)) return;
+      const ok = await confirmBox('Delete this entry?', '"' + e.title + '" will be removed from your portfolio. Your teacher can still see its saved versions in the sheet.', 'Delete', true);
+      if (!ok) return;
+      try {
+        await run('deleteEntry', state.token, e.id);
+        state.entries = state.entries.filter(x => x.id !== e.id);
+        state.dirty = false;
+        renderLastUpdate();
+        showHome(state.user.id);
+        toast('Entry deleted.');
+      } catch (err) { toast(err.message, true); }
+    }
+
+    /* =================== History =================== */
+    async function openHistory() {
+      if (!state.current) return;
+      setView('history');
+      $('histList').innerHTML = '<div class="empty">Loading versions…</div>';
+      $('histPreview').innerHTML = '';
+      $('restoreBtn').classList.add('hidden');
+      try {
+        state.history = await run('getHistory', state.token, state.current.id);
+        renderHistList();
+        selectVersion(state.history[0].version);
+      } catch (err) {
+        $('histList').innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+      }
+    }
+
+    function renderHistList() {
+      $('histList').innerHTML = state.history.map(v => {
+        const badge = v.status === 'current' ? '<span class="badge">current</span>'
+          : v.status === 'deleted' ? '<span class="badge gray">deleted</span>' : '';
+        return '<div class="hv' + (state.historySel === v.version ? ' active' : '') + '" data-v="' + v.version + '">' +
+          '<div class="v">Version ' + v.version + badge + '</div>' +
+          '<div class="d">' + esc(fmt(v.updatedAt)) + '</div>' +
+          (v.note ? '<div class="n">' + esc(v.note) + '</div>' : '') +
+          '</div>';
+      }).join('');
+    }
+
+    function selectVersion(version) {
+      state.historySel = Number(version);
+      const v = state.history.find(x => x.version === state.historySel);
+      if (!v) return;
+      renderHistList();
+      $('histPreview').innerHTML = articleHtml(v, { versionView: true, showNote: true });
+      polish($('histPreview'));
+      $('restoreBtn').classList.toggle('hidden', !(isOwner(state.current) && v.status !== 'current'));
+      $('restoreBtn').textContent = '↺ Restore version ' + v.version;
+    }
+
+    async function restore() {
+      const v = state.historySel;
+      const ok = await confirmBox('Restore version ' + v + '?',
+        'Version ' + v + ' will be saved as the newest version. Nothing is lost: all other versions stay in the history.', 'Restore');
+      if (!ok) return;
+      try {
+        const saved = await run('restoreVersion', state.token, state.current.id, v);
+        state.current = upsertEntry(saved);
+        renderLastUpdate();
+        renderView();
+        setView('view');
+        toast('Restored version ' + v + ' as version ' + saved.version + '.');
+      } catch (err) { toast(err.message, true); }
+    }
+
+    /* =================== Portfolio view (best work first, then the journey oldest → newest) =================== */
+    function openPortfolio() {
+      const all = homeEntries();
+      const list = all.filter(matchesTag);
+      const byCreated = (a, b) => a.createdAt.localeCompare(b.createdAt);
+      const best = list.filter(e => e.starred).sort(byCreated);
+      const journey = state.tag === '__star' ? [] : list.filter(e => !e.starred).sort(byCreated);
+      const name = studentName(state.homeStudent);
+      const tagLabel = state.tag === '__star' ? 'Best work'
+        : state.tag ? (all.reduce((t, e) => t.concat(e.tags), []).find(t => t.toLowerCase() === state.tag) || state.tag) : '';
+
+      if (!list.length) {
+        $('portfolioBody').innerHTML = '<div class="big-empty"><h3>Nothing here yet</h3></div>';
+        setView('portfolio');
+        return;
+      }
+      const first = list.reduce((a, b) => (a.createdAt < b.createdAt ? a : b)).createdAt;
+      const last = list.reduce((a, b) => (a.updatedAt > b.updatedAt ? a : b)).updatedAt;
+
+      let n = 0;
+      const tocItems = (arr) => arr.map(e => '<li><a href="#" data-jump="p' + (n++) + '">' + esc(e.title) + '</a> <span class="d">· ' + esc(fmtDate(e.createdAt)) + '</span></li>').join('');
+      let html = '<div class="cover"><div class="kicker">' + esc(document.title) + '</div>' +
+        '<h1>' + esc(name) + '</h1>' +
+        '<div class="sub">' + (tagLabel ? esc(tagLabel) + ' · ' : '') + plural(list.length, 'entry', 'entries') + ' · ' +
+        esc(fmtDate(first)) + ' – ' + esc(fmtDate(last)) + '</div></div>';
+      html += '<nav class="toc no-print">' +
+        (best.length ? '<h3>★ Best work</h3><ol>' + tocItems(best) + '</ol>' : '') +
+        (journey.length ? '<h3' + (best.length ? ' style="margin-top:12px"' : '') + '>Learning journey</h3><ol>' + tocItems(journey) + '</ol>' : '') +
+        '</nav>';
+      n = 0;
+      if (best.length) {
+        html += '<div class="p-section star">★ Best work</div>' + best.map(e => '<div class="p-entry">' + articleHtml(e, { anchor: 'p' + (n++) }) + '</div>').join('');
+      }
+      if (journey.length) {
+        html += '<div class="p-section">Learning journey</div>' + journey.map(e => '<div class="p-entry">' + articleHtml(e, { anchor: 'p' + (n++) }) + '</div>').join('');
+      }
+      $('portfolioBody').innerHTML = html;
+      polish($('portfolioBody'));
+      setView('portfolio');
+    }
+
+    /* =================== Data =================== */
+    async function loadEntries() {
+      try {
+        const res = await run('listEntries', state.token);
+        state.entries = res.entries.map(enrich);
+        state.roster = res.roster || [];
+        renderLastUpdate();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    function renderLastUpdate() {
+      const pill = $('lastUpdatePill');
+      if (state.user.isTeacher) { pill.classList.add('hidden'); return; }
+      const mine = state.entries.filter(isOwner);
+      pill.classList.remove('hidden');
+      if (!mine.length) { pill.className = 'pill warn'; pill.textContent = 'No entries yet'; return; }
+      const latest = mine.reduce((a, b) => (a.updatedAt > b.updatedAt ? a : b));
+      const days = (Date.now() - new Date(latest.updatedAt)) / 86400000;
+      pill.className = 'pill ' + (days > 7 ? 'warn' : 'ok');
+      pill.textContent = days > 7 ? 'Last update ' + ago(latest.updatedAt) + ' · time to add something?' : 'Last update ' + ago(latest.updatedAt);
+    }
+
+    /* =================== Events =================== */
+    function bindEvents() {
+      $('tabLogin').onclick = () => setAuthTab('login');
+      $('tabRegister').onclick = () => setAuthTab('register');
+      $('authForm').addEventListener('submit', submitAuth);
+      $('logoutBtn').onclick = doLogout;
+      $('accountBtn').onclick = () => openAccount();
+      $('usersBtn').onclick = showUsers;
+      $('usersBackBtn').onclick = showClass;
+      $('addUserBtn').onclick = () => openAddUser();
+      $('bulkAddBtn').onclick = () => openBulkAdd();
+      $('userSearch').oninput = renderUsers;
+      $('userRoleFilter').onchange = renderUsers;
+      $('usersBody').onclick = (e) => { const b = e.target.closest('[data-edit]'); if (b) openEditUser(b.dataset.edit); };
+      $('headerTitle').onclick = async () => { if (await confirmDiscard()) { state.dirty = false; goHome(); } };
+
+      $('newBtn').onclick = newEntry;
+      $('editBtn').onclick = () => startEdit(state.current);
+      $('historyBtn').onclick = openHistory;
+      $('starBtn').onclick = () => state.current && toggleStar(state.current.id);
+      $('viewBackBtn').onclick = () => showHome(state.current ? state.current.student : state.user.id);
+      $('cancelBtn').onclick = cancelEdit;
+      $('saveBtn').onclick = save;
+      $('deleteBtn').onclick = del;
+
+      // Timeline
+      $('search').oninput = () => { state.q = $('search').value; renderTimeline(); };
+      $('sortSel').onchange = () => { state.sort = $('sortSel').value; renderTimeline(); };
+      $('layoutSeg').onclick = (e) => {
+        const b = e.target.closest('button[data-layout]');
+        if (!b) return;
+        state.layout = b.dataset.layout;
+        try { localStorage.setItem('lp_layout', state.layout); } catch (err) {}
+        renderHome();
+      };
+      $('chips').onclick = (e) => {
+        const c = e.target.closest('.chip');
+        if (!c) return;
+        state.tag = state.tag === c.dataset.tag ? '' : c.dataset.tag;
+        renderHome();
+      };
+      $('timeline').onclick = (e) => {
+        const star = e.target.closest('[data-star]');
+        if (star) { e.stopPropagation(); toggleStar(star.dataset.star); return; }
+        const act = e.target.closest('[data-action]');
+        if (act && act.dataset.action === 'new') { newEntry(); return; }
+        if (act && act.dataset.action === 'clear') { state.tag = ''; state.q = ''; $('search').value = ''; renderHome(); return; }
+        const card = e.target.closest('[data-id]');
+        if (card) openEntry(card.dataset.id);
+      };
+      $('portfolioBtn').onclick = openPortfolio;
+      $('toClassBtn').onclick = showClass;
+
+      // Teacher overview
+      $('classSearch').oninput = renderClass;
+      $('classSort').onchange = renderClass;
+      $('classBody').onclick = (e) => { const tr = e.target.closest('tr[data-student]'); if (tr) showHome(tr.dataset.student); };
+
+      // History & portfolio
+      $('histBackBtn').onclick = () => { renderView(); setView('view'); };
+      $('histList').onclick = (e) => { const it = e.target.closest('.hv'); if (it) selectVersion(it.dataset.v); };
+      $('restoreBtn').onclick = restore;
+      $('portBackBtn').onclick = () => { renderHome(); setView('home'); };
+      $('printBtn').onclick = () => window.print();
+      $('portfolioBody').onclick = (e) => {
+        const a = e.target.closest('[data-jump]');
+        if (a) { e.preventDefault(); const t = $(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+      };
+
+      // Editor fields
+      $('title').oninput = () => setDirty(true);
+      $('tags').oninput = () => setDirty(true);
+      $('note').oninput = () => setDirty(true);
+      $('imageInput').onchange = (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (modalResolve) closeModal(null);
+        uploadImages(files, state.imageIndex);
+        state.imageIndex = null;
+      };
+
+      // Dialogs & keys
+      $('modalButtons').onclick = (e) => { const b = e.target.closest('button'); if (b) closeModal(b.dataset.v); };
+      $('modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(null); };
+      $('modalBody').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') {
+          e.preventDefault();
+          const primary = $('modalButtons').querySelector('.primary') || $('modalButtons').querySelector('button[data-v]:not([data-v=""])');
+          if (primary) primary.click();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalResolve) { closeModal(null); return; }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && state.view === 'edit') { e.preventDefault(); save(); }
+      });
+      window.addEventListener('beforeunload', (e) => { if (state.view === 'edit' && state.dirty) { e.preventDefault(); e.returnValue = ''; } });
+    }
+  </script>
+</body>
+</html>
